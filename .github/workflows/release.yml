@@ -33,7 +33,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y g++ make pkg-config libcurl4-openssl-dev libdbus-1-dev p7zip-full
+          sudo apt-get install -y g++ make pkg-config libcurl4-openssl-dev libdbus-1-dev libluajit-5.1-dev p7zip-full
 
       - name: Build release archives
         run: |
