@@ -13,6 +13,20 @@
 
 Check out the [Installation](https://github.com/AceSLS/SLSsteam/wiki/Installation) or the [Building from Source](https://github.com/AceSLS/SLSsteam/wiki/Building-from-Source) section in our Wiki!
 
+### DroidDeck / PRoot preload installation
+
+If the runtime rejects `LD_AUDIT`, use the preload installer:
+
+```bash
+bash setup.sh preload-install
+```
+
+The command installs `SLSsteam.so` and creates/updates the user's Steam desktop entries with `LD_PRELOAD`. Restart Steam after installation. To remove it:
+
+```bash
+bash setup.sh preload-uninstall
+```
+
 
 ## Hall of Fame aka Credits
 

@@ -4,6 +4,7 @@ SLSDIR="$HOME/.local/share/SLSsteam"
 SLSPATH="$SLSDIR/path"
 SLSLIB="$SLSDIR/SLSsteam.so"
 SLSAUDIT="LD_AUDIT=\"$SLSDIR/SLSsteam.so\""
+SLSPRELOAD="LD_PRELOAD=\"$SLSDIR/SLSsteam.so\""
 
 FLATPAK_APP_ID="com.valvesoftware.Steam"
 FLATPAK_SLSDIR="$HOME/.var/app/$FLATPAK_APP_ID/.local/share/SLSsteam"
@@ -80,6 +81,23 @@ install_desktop_file()
 	sed -i "s|^Exec=/|Exec=env $SLSAUDIT /|" "$USR_APP_DIR/$NAME"
 
 	echo "Created $USR_APP_DIR/$NAME"
+}
+
+install_preload_desktop_file()
+{
+	NAME="$1.desktop"
+	USR_APP_DIR="$HOME/.local/share/applications"
+	APP_DIR="/usr/share/applications"
+
+	if [[ ! -f "$APP_DIR/$NAME" ]]; then
+		return 1
+	fi
+
+	mkdir -p "$USR_APP_DIR"
+	cp "$APP_DIR/$NAME" "$USR_APP_DIR/"
+	sed -i "s|^Exec=/|Exec=env $SLSPRELOAD /|" "$USR_APP_DIR/$NAME"
+
+	echo "Created preload launch entry at $USR_APP_DIR/$NAME"
 }
 
 install_path()
@@ -185,7 +203,7 @@ install_all()
 }
 
 if [[ $# -lt 1 ]]; then
-	echo "Usage: $0 install|uninstall|flatpak-install|flatpak-uninstall"
+	echo "Usage: $0 install|uninstall|flatpak-install|flatpak-uninstall|preload-install|preload-uninstall"
 	exit 0
 fi
 
@@ -197,6 +215,16 @@ elif [ "$1" == "flatpak-install" ]; then
 	install_flatpak
 elif [ "$1" == "flatpak-uninstall" ]; then
 	uninstall_flatpak
+elif [ "$1" == "preload-install" ]; then
+	install_slssteam
+	install_preload_desktop_file steamdeck-steam
+	install_preload_desktop_file steam
+	echo "LD_PRELOAD install done! Restart Steam to apply"
+elif [ "$1" == "preload-uninstall" ]; then
+	rm -f "$HOME/.local/share/applications/steamdeck-steam.desktop"
+	rm -f "$HOME/.local/share/applications/steam.desktop"
+	rm -rvf "$SLSDIR"
+	echo "LD_PRELOAD uninstall done!"
 else
 	echo "Unknown command $1!"
 	exit 1

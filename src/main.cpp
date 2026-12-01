@@ -29,6 +29,8 @@
 #include <string>
 #include <sys/mman.h>
 #include <sys/types.h>
+#include <thread>
+#include <chrono>
 #include <unistd.h>
 
 
@@ -119,6 +121,7 @@ static void unload()
 
 //TODO: Remove when unload() works properly since it should not be needed anymore after that
 static bool setupSuccess = false;
+static bool loadStarted = false;
 static lm_process_t proc { };
 
 static void setup()
@@ -160,6 +163,11 @@ static void setup()
 
 static void load()
 {
+	if (loadStarted)
+	{
+		return;
+	}
+
 	if (!setupSuccess)
 	{
 		return;
@@ -169,6 +177,8 @@ static void load()
 	{
 		return;
 	}
+
+	loadStarted = true;
 
 	g_pLog = std::unique_ptr<CLog>(CLog::createDefaultLog());
 	//Won't happen, log throws a runtime exception when creation fails.
@@ -276,6 +286,52 @@ static void load()
 	{
 		LOG_NOTIFYERROR("Bugged glibc version detected (%i.%i)!\nIf possible update to glibc 2.43+, otherwise expect crashes in \"random\" places", major, minor);
 	}
+}
+
+static void initPreloadModules()
+{
+	if (!setupSuccess || loadStarted)
+	{
+		return;
+	}
+
+	g_modSteamClient = MemHlp::getModule("steamclient.so");
+	g_modSteamUI = MemHlp::getModule("steamui.so");
+	g_modTier0 = MemHlp::getModule("libtier0_s.so");
+
+	if (!g_modSteamClient || !g_modSteamUI || !g_modTier0)
+	{
+		return;
+	}
+
+	Decompiler::parseModule(*g_modSteamClient);
+	Decompiler::parseModule(*g_modSteamUI);
+
+	for (auto& vft : Decompiler::vftables)
+	{
+		vft.second.analyze();
+	}
+
+	load();
+}
+
+extern "C" __attribute__((constructor)) void slssteam_preload_init()
+{
+	setup();
+
+	if (!setupSuccess)
+	{
+		return;
+	}
+
+	std::thread([]()
+	{
+		for (unsigned int attempt = 0; attempt < 600 && !loadStarted; attempt++)
+		{
+			std::this_thread::sleep_for(std::chrono::milliseconds(100));
+			initPreloadModules();
+		}
+	}).detach();
 }
 
 unsigned int la_version(unsigned int)

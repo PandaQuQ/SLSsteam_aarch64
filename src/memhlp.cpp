@@ -68,7 +68,8 @@ done:
 
 lm_module_t* MemHlp::getModule(const std::string& name)
 {
-	if (!moduleMap.contains(name.c_str()))
+	auto cached = moduleMap.find(name);
+	if (cached == moduleMap.end() || !cached->second)
 	{
 		LOG_DEBUG("Searching module %s\n", name.c_str());
 
