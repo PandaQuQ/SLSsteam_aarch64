@@ -148,8 +148,9 @@ zips: build
 		"tools/ticket-grabber/bin/Release/net9.0/$(DOTNET_RID)/publish/ticket-grabber" \
 		"tools/schema-grabber/bin/Release/net9.0/$(DOTNET_RID)/publish/schema-grabber"
 
-	#Compatibility for Github issues
-	7z a -mx9 -m9=lzma \
+	#Compatibility for Github issues. Use ZIP Deflate instead of LZMA,
+	#which older unzip implementations on Android/Linux runtimes cannot extract.
+	7z a -tzip -mx9 -m0=Deflate \
 		"zips/SLSsteam $(DATE).zip" \
 		"bin/SLSsteam.so" \
 		"setup.sh" \
