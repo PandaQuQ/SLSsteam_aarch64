@@ -1,5 +1,7 @@
-bin/Release/net9.0/linux-x64/publish/ticket-grabber: Program.cs ticket-grabber.csproj
-	dotnet publish -r linux-x64
+RID ?= linux-x64
+
+bin/Release/net9.0/$(RID)/publish/ticket-grabber: Program.cs ticket-grabber.csproj
+	dotnet publish -r $(RID)
 
 clean:
 	rm -rf "obj/" "bin/"

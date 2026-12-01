@@ -6,6 +6,9 @@ CXX := g++
 
 #Default architecture to build for
 ARCH := $(shell uname -m)
+ifeq ($(ARCH),arm64)
+	ARCH := aarch64
+endif
 
 ifeq ($(shell echo $$CROSS_HOST),X86_64)
 	CXX := x86_64-linux-gnu-g++
@@ -14,6 +17,11 @@ endif
 ifeq ($(shell echo $$CROSS_HOST),AArch64)
 	CXX := aarch64-linux-gnu-g++
 	ARCH := aarch64
+endif
+
+DOTNET_RID := linux-x64
+ifeq ($(ARCH),aarch64)
+	DOTNET_RID := linux-arm64
 endif
 
 libs := $(wildcard lib/$(ARCH)/*.a)
@@ -70,7 +78,7 @@ audit-libs: embed-version #embed-version belongs to the SLSsteam.so target, yet 
 	$(MAKE) -j $(JOBS) $(SLSSTEAMSO)
 
 tools:
-	$(MAKE) -j 2 schema-grabber ticket-grabber
+	$(MAKE) -j 2 schema-grabber ticket-grabber DOTNET_RID=$(DOTNET_RID)
 
 $(SLSSTEAMSO): $(objs) $(libs)
 	@mkdir -p bin
@@ -78,10 +86,10 @@ $(SLSSTEAMSO): $(objs) $(libs)
 	ln -f "$@" "bin/SLSsteam.so"
 
 schema-grabber:
-	$(MAKE) -C tools/schema-grabber
+	$(MAKE) -C tools/schema-grabber RID=$(DOTNET_RID)
 
 ticket-grabber:
-	$(MAKE) -C tools/ticket-grabber
+	$(MAKE) -C tools/ticket-grabber RID=$(DOTNET_RID)
 
 embed-version:
 	$(shell ./embed-version.sh)
@@ -126,8 +134,8 @@ makepkg-install: build
 	install -D "res/SLSsteam-native.desktop" "$$PKGDIR/usr/share/applications/SLSsteam-native.desktop"
 	install -D "res/logo.png" "$$PKGDIR/usr/share/pixmaps/SLSsteam.png"
 
-	install -D "tools/ticket-grabber/bin/Release/net9.0/linux-x64/publish/ticket-grabber" "$$PKGDIR/usr/bin/sls-ticket-grabber"
-	install -D "tools/schema-grabber/bin/Release/net9.0/linux-x64/publish/schema-grabber" "$$PKGDIR/usr/bin/sls-schema-grabber"
+	install -D "tools/ticket-grabber/bin/Release/net9.0/$(DOTNET_RID)/publish/ticket-grabber" "$$PKGDIR/usr/bin/sls-ticket-grabber"
+	install -D "tools/schema-grabber/bin/Release/net9.0/$(DOTNET_RID)/publish/schema-grabber" "$$PKGDIR/usr/bin/sls-schema-grabber"
 
 zips: build
 	@mkdir -p zips
@@ -137,8 +145,8 @@ zips: build
 		"setup.sh" \
 		"docs/LICENSE" \
 		"res/config.yaml" \
-		"tools/ticket-grabber/bin/Release/net9.0/linux-x64/publish/ticket-grabber" \
-		"tools/schema-grabber/bin/Release/net9.0/linux-x64/publish/schema-grabber"
+		"tools/ticket-grabber/bin/Release/net9.0/$(DOTNET_RID)/publish/ticket-grabber" \
+		"tools/schema-grabber/bin/Release/net9.0/$(DOTNET_RID)/publish/schema-grabber"
 
 	#Compatibility for Github issues
 	7z a -mx9 -m9=lzma \
@@ -147,8 +155,8 @@ zips: build
 		"setup.sh" \
 		"docs/LICENSE" \
 		"res/config.yaml" \
-		"tools/ticket-grabber/bin/Release/net9.0/linux-x64/publish/ticket-grabber" \
-		"tools/schema-grabber/bin/Release/net9.0/linux-x64/publish/schema-grabber"
+		"tools/ticket-grabber/bin/Release/net9.0/$(DOTNET_RID)/publish/ticket-grabber" \
+		"tools/schema-grabber/bin/Release/net9.0/$(DOTNET_RID)/publish/schema-grabber"
 
 zips-config:
 	7z a -mx9 -m9=lzma "zips/SLSsteam - SLSConfig $(DATE).zip" "$(HOME)/.config/SLSsteam/config.yaml"

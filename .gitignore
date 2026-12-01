@@ -1,6 +1,9 @@
 .clangd
 .git
-.github
+.github/*
+!.github/workflows/
+.github/workflows/*
+!.github/workflows/release.yml
 bin
 obj
 releases
